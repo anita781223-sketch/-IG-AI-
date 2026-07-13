@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>Magic Babe 輪播編輯器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background:#f5efe6;
+    color:#5c4438;
+    min-height:100vh;
+  }
+  header {
+    background:#fffaf3;
+    border-bottom:1px solid #e0d5c4;
+    padding:20px 28px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:12px;
+  }
+  header h1 {
+    font-family:'Noto Serif TC', serif;
+    font-size:24px;
+    color:#7a4a3f;
+  }
+  header p { font-size:13px; color:#a8897c; margin-top:2px; }
+  .btn-primary {
+    background:#b98778; color:#fff; border:none;
+    padding:11px 22px; border-radius:30px; font-weight:600;
+    font-size:14px; cursor:pointer; display:flex; align-items:center; gap:8px;
+  }
+  .btn-primary:hover { background:#a8766a; }
+  .layout {
+    display:flex; gap:24px; padding:24px;
+    max-width:1200px; margin:0 auto;
+    flex-wrap:wrap;
+  }
+  .thumbs {
+    display:flex; gap:10px; flex-wrap:wrap;
+    width:100%; justify-content:center;
+  }
+  @media (min-width:1024px){
+    .thumbs { flex-direction:column; width:100px; flex-wrap:nowrap; }
+  }
+  .thumb {
+    width:80px; height:100px; border-radius:12px; border:2px solid #e0d5c4;
+    cursor:pointer; position:relative; overflow:hidden;
+    display:flex; align-items:center; justify-content:center;
+    background-size:cover; background-position:center;
+    flex-shrink:0;
+  }
+  @media (min-width:1024px){ .thumb { width:100%; height:120px; } }
+  .thumb.active { border-color:#b98778; box-shadow:0 4px 10px rgba(0,0,0,.15); transform:scale(1.04); }
+  .thumb span {
+    color:#fff; font-size:11px; font-weight:700;
+    background:rgba(0,0,0,.25); padding:2px 6px; border-radius:6px;
+  }
+  .preview-wrap {
+    flex:1; min-width:300px;
+    background:#ece3d4; border-radius:20px;
+    display:flex; align-items:center; justify-content:center;
+    padding:24px;
+  }
+  .preview-wrap canvas {
+    width:340px; height:425px; border-radius:8px;
+    box-shadow:0 12px 30px rgba(0,0,0,.2);
+  }
+  .panel {
+    width:380px; flex-shrink:0;
+    background:#fff; border-radius:20px; border:1px solid #e0d5c4;
+    padding:20px; max-height:80vh; overflow-y:auto;
+  }
+  .panel h2 {
+    font-size:15px; font-weight:700; color:#7a4a3f;
+    margin-bottom:10px; display:flex; align-items:center; gap:6px;
+  }
+  .section { padding-top:14px; border-top:1px solid #e0d5c4; margin-top:14px; }
+  .section:first-child { padding-top:0; border-top:none; margin-top:0; }
+  .tabrow { display:flex; gap:6px; margin-bottom:10px; }
+  .tabbtn {
+    flex:1; padding:8px; border-radius:8px; border:1px solid #e0d5c4;
+    background:#fff; color:#7a4a3f; font-size:13px; font-weight:600; cursor:pointer;
+  }
+  .tabbtn.active { background:#7a4a3f; color:#fff; border-color:#7a4a3f; }
+  .swatches { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:10px; }
+  .swatch {
+    height:42px; border-radius:8px; border:2px solid transparent; cursor:pointer;
+  }
+  .swatch.active { border-color:#7a4a3f; transform:scale(1.05); }
+  .row { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .row label { font-size:12px; color:#a8897c; width:60px; flex-shrink:0; }
+  input[type=color] { width:32px; height:32px; border-radius:6px; border:1px solid #e0d5c4; cursor:pointer; padding:0; }
+  input[type=range] { flex:1; }
+  input[type=text] {
+    flex:1; padding:8px 10px; border:1px solid #e0d5c4; border-radius:8px; font-size:14px;
+  }
+  .uploadbtn {
+    width:100%; padding:12px; border:2px dashed #e0d5c4; border-radius:10px;
+    background:#fff; color:#a8897c; font-size:13px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .uploadbtn:hover { border-color:#b98778; color:#7a4a3f; }
+  .line-row { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+  .dot { width:26px; height:26px; border-radius:50%; border:2px solid #e0d5c4; cursor:pointer; flex-shrink:0; }
+  .dot.active { border-color:#7a4a3f; }
+  .removeline { color:#c0584f; cursor:pointer; background:none; border:none; font-size:14px; }
+  .addline { color:#b98778; font-size:13px; font-weight:600; cursor:pointer; background:none; border:none; margin-top:4px; }
+  .hint { font-size:11px; color:#a8897c; margin-top:6px; }
+  .download-btn {
+    width:100%; padding:13px; background:#7a4a3f; color:#fff; border:none;
+    border-radius:12px; font-weight:600; font-size:14px; cursor:pointer;
+    display:flex; align-items:center; justify-content:center; gap:8px; margin-top:14px;
+  }
+  .download-btn:hover { background:#653c33; }
+  .checkrow { display:flex; align-items:center; gap:8px; font-size:13px; }
+  footer { text-align:center; font-size:11px; color:#a8897c; padding:16px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Magic Babe 輪播編輯器</h1>
+    <p>改文字、選背景，即時預覽，一鍵下載 2K 圖片 — 離線版，雙擊即可開</p>
+  </div>
+  <button class="btn-primary" id="downloadAllBtn">⬇ 下載全部 7 張</button>
+</header>
+
+<div class="layout">
+  <div class="thumbs" id="thumbs"></div>
+
+  <div class="preview-wrap">
+    <canvas id="previewCanvas"></canvas>
+  </div>
+
+  <div class="panel">
+    <div class="section" style="border:none;padding-top:0;margin-top:0;background:#fdf6ec;margin:-20px -20px 14px;padding:18px 20px;border-radius:20px 20px 0 0;">
+      <h2 style="margin-bottom:8px;">💡 主題生成文案</h2>
+      <div class="row" style="margin-bottom:8px;">
+        <input type="text" id="topicInput" placeholder="例如：媽媽自我療癒、開箱新品、過年穿搭" style="flex:1;">
+      </div>
+      <div class="tabrow" id="toneTabs" style="margin-bottom:8px;">
+        <button class="tabbtn active" data-tone="warm">溫暖</button>
+        <button class="tabbtn" data-tone="cute">活潑</button>
+        <button class="tabbtn" data-tone="sale">促銷</button>
+      </div>
+      <button class="btn-primary" id="generateBtn" style="width:100%; justify-content:center;">✨ 生成 7 張文案</button>
+      <p class="hint" id="genHint">生成後每張卡片的文字都可以再到下面手動微調</p>
+    </div>
+
+    <div class="section">
+      <h2>🎨 背景</h2>
+      <div class="tabrow" id="bgTypeTabs">
+        <button class="tabbtn" data-type="gradient">漸層色</button>
+        <button class="tabbtn" data-type="solid">純色</button>
+        <button class="tabbtn" data-type="image">圖片</button>
+      </div>
+      <div class="swatches" id="paletteSwatches"></div>
+
+      <div id="gradientControls">
+        <div class="row">
+          <label>起始色</label>
+          <input type="color" id="colorFrom">
+          <label style="width:60px;margin-left:6px;">結束色</label>
+          <input type="color" id="colorTo">
+        </div>
+        <div class="row">
+          <label>角度</label>
+          <input type="range" id="angle" min="0" max="360" value="160">
+          <span id="angleVal" style="font-size:12px;color:#a8897c;width:40px;">160°</span>
+        </div>
+      </div>
+
+      <div id="solidControls" style="display:none;">
+        <div class="row">
+          <label>顏色</label>
+          <input type="color" id="solidColor">
+        </div>
+      </div>
+
+      <div id="imageControls" style="display:none;">
+        <input type="file" id="imageUpload" accept="image/*" style="display:none;">
+        <button class="uploadbtn" id="uploadBtn">⬆ 上傳背景圖片</button>
+        <div class="row" id="overlayRow" style="display:none; margin-top:8px;">
+          <label style="width:70px;">暗化遮罩</label>
+          <input type="range" id="overlayOpacity" min="0" max="0.8" step="0.05" value="0.35">
+          <button class="removeline" id="removeImageBtn">✕</button>
+        </div>
+        <p class="hint">提高暗化遮罩可以讓文字在照片上更清楚</p>
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>✨ 質感與裝飾</h2>
+      <div class="row" style="align-items:flex-start;">
+        <label style="margin-top:6px;">紋理</label>
+        <div style="flex:1;">
+          <div class="tabrow" id="textureTabs" style="margin-bottom:6px;">
+            <button class="tabbtn" data-tex="none">無</button>
+            <button class="tabbtn" data-tex="dots">圓點</button>
+            <button class="tabbtn" data-tex="stripes">斜紋</button>
+            <button class="tabbtn" data-tex="grain">顆粒</button>
+          </div>
+          <div class="tabrow" id="textureTabs2" style="margin-bottom:0;">
+            <button class="tabbtn" data-tex="wave">波浪</button>
+            <button class="tabbtn" data-tex="grid">格線</button>
+            <button class="tabbtn" data-tex="bokeh">光斑</button>
+          </div>
+        </div>
+      </div>
+      <div class="row" id="textureOpacityRow" style="display:none;">
+        <label>紋理濃度</label>
+        <input type="range" id="textureOpacity" min="0" max="0.4" step="0.02" value="0.12">
+      </div>
+      <div class="row">
+        <input type="checkbox" id="decoCircles" checked>
+        <label style="width:auto;">顯示角落裝飾圓</label>
+        <input type="range" id="circleOpacity" min="0" max="0.6" step="0.05" value="0.25" style="flex:1;">
+      </div>
+      <div class="row" id="circleStyleRow">
+        <label>圓形樣式</label>
+        <div class="tabrow" id="circleStyleTabs" style="margin-bottom:0;">
+          <button class="tabbtn" data-circlestyle="solid">實心</button>
+          <button class="tabbtn" data-circlestyle="soft">柔邊暈染</button>
+        </div>
+      </div>
+      <div class="row">
+        <label>水平位置</label>
+        <input type="range" id="circleX" min="-20" max="120" value="100">
+      </div>
+      <div class="row">
+        <label>垂直位置</label>
+        <input type="range" id="circleY" min="-20" max="120" value="0">
+      </div>
+      <div class="row">
+        <label>大小</label>
+        <input type="range" id="circleSize" min="60" max="500" value="230">
+        <button class="removeline" id="resetCircleBtn" title="重設為預設位置" style="font-size:11px; white-space:nowrap;">重設</button>
+      </div>
+      <div class="row" style="margin-top:10px; padding-top:10px; border-top:1px dashed #e0d5c4;">
+        <input type="checkbox" id="glowToggle">
+        <label style="width:auto;">中央光暈</label>
+        <input type="color" id="glowColor" value="#c98a8a" style="margin-left:8px;">
+      </div>
+      <div class="row" id="glowOpacityRow" style="display:none;">
+        <label>光暈濃度</label>
+        <input type="range" id="glowOpacity" min="0" max="0.8" step="0.05" value="0.35">
+      </div>
+      <div class="row" id="glowSizeRow" style="display:none;">
+        <label>光暈範圍</label>
+        <input type="range" id="glowSize" min="200" max="700" step="20" value="420">
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>🖋️ 文字配色組合</h2>
+      <div class="swatches" id="textComboSwatches" style="grid-template-columns:repeat(4,1fr);"></div>
+      <p class="hint" style="margin-bottom:10px;">點一下套用整組文字色＋重點色搭配，下面也可以自己微調</p>
+      <div class="row">
+        <label>文字色</label>
+        <input type="color" id="textColor">
+        <label style="width:60px;margin-left:10px;">重點色</label>
+        <input type="color" id="accentColor">
+      </div>
+    </div>
+
+    <div class="section">
+      <h2>✏️ 文案內容（每行一句）</h2>
+      <div id="linesContainer"></div>
+      <button class="addline" id="addLineBtn">+ 新增一行</button>
+      <p class="hint">點圓點選擇哪一行用重點色顯示</p>
+    </div>
+
+    <div class="section">
+      <div class="checkrow">
+        <input type="checkbox" id="ctaToggle">
+        <label style="width:auto;">這張顯示「Follow @magicbabe2021」按鈕（通常用在最後一張）</label>
+      </div>
+    </div>
+
+    <button class="download-btn" id="downloadOneBtn">📥 下載這一張（2K PNG）</button>
+  </div>
+</div>
+
+<footer>所有圖片都在你的瀏覽器裡產生，不會上傳到任何地方。</footer>
+
+<script>
+const PALETTES = {
+  rose:   { name:"玫瑰棕", from:"#d3a89a", to:"#b98778", text:"#fffaf3", accent:"#f3d27e" },
+  cream:  { name:"奶霜",   from:"#f0e4d0", to:"#e6d3b3", text:"#7a4a3f", accent:"#c0584f" },
+  sage:   { name:"灰綠",   from:"#b9bfae", to:"#9da387", text:"#fffaf3", accent:"#e3efd9" },
+  mauve:  { name:"莫夫紫", from:"#c5a6a6", to:"#a8807e", text:"#fffaf3", accent:"#f3d27e" },
+  deep:   { name:"深棕",   from:"#9c7268", to:"#835c54", text:"#fffaf3", accent:"#f3d27e" },
+  blush:  { name:"粉霧",   from:"#e8c4bb", to:"#d3a0a0", text:"#5c3a36", accent:"#a8645a" },
+  forest: { name:"墨綠",   from:"#7d8570", to:"#5c6350", text:"#fef9ee", accent:"#e8c97e" },
+  navy:   { name:"霧藍",   from:"#7e8a99", to:"#5c6b7d", text:"#fffaf3", accent:"#f3d27e" },
+};
+const HANDLE = "@magicbabe2021";
+const W = 1080, H = 1350, SCALE = 2;
+
+function freshCard(paletteKey, lines, accentLine, cta) {
+  const p = PALETTES[paletteKey];
+  return {
+    bgType: "gradient", palette: paletteKey,
+    colorFrom: p.from, colorTo: p.to, angle: 160,
+    solidColor: p.from, textColor: p.text, accentColor: p.accent,
+    texture: "none", textureOpacity: 0.12,
+    decoCircles: true, circleOpacity: 0.25, circleStyle: "solid",
+    circleX: null, circleY: null, circleSize: 230,
+    glowOn: false, glowColor: "#c98a8a", glowOpacity: 0.35, glowSize: 420,
+    imageData: null, overlayOpacity: 0.35,
+    lines: lines.slice(), accentLine, cta: !!cta,
+  };
+}
+
+let cards = [
+  freshCard("rose",  ["當媽媽之前","請先記得","怎麼愛自己"], 1),
+  freshCard("cream", ["妳不是","超人媽媽","累的時候","可以喊累"], 1),
+  freshCard("sage",  ["每天留","十分鐘","什麼都不做","只是好好呼吸"], 1),
+  freshCard("mauve", ["孩子哭的時候","妳已經","做得很好了"], 1),
+  freshCard("cream", ["偶爾","把家事放一邊","先抱抱自己"], 2),
+  freshCard("deep",  ["妳愛自己的樣子","就是","孩子學會愛的樣子"], 2),
+  freshCard("rose",  ["先照顧好自己","才能好好愛她"], 1, true),
+];
+let activeIdx = 0;
+const imageCache = {};
+
+// ---------- 主題文案生成：每個主題提供多組變化，每次按按鈕隨機抽一組 ----------
+const CONTENT_PACKS = {
+  mom_selfcare: {
+    keywords: ["媽媽","自我療癒","愛自己","自我","療癒","母親","辛苦","累","早晨","早上"],
+    variants: [
+      [ // 變化 1
+        { lines:["當媽媽之前","請先記得","怎麼愛自己"], accentLine:1 },
+        { lines:["妳不是","超人媽媽","累的時候","可以喊累"], accentLine:1 },
+        { lines:["每天留","十分鐘","什麼都不做","只是好好呼吸"], accentLine:1 },
+        { lines:["孩子哭的時候","妳已經","做得很好了"], accentLine:1 },
+        { lines:["偶爾","把家事放一邊","先抱抱自己"], accentLine:2 },
+        { lines:["妳愛自己的樣子","就是","孩子學會愛的樣子"], accentLine:2 },
+        { lines:["先照顧好自己","才能好好愛她"], accentLine:1, cta:true },
+      ],
+      [ // 變化 2
+        { lines:["有沒有人","問過妳","今天好不好"], accentLine:1 },
+        { lines:["崩潰的時候","也可以","躲進廁所哭五分鐘"], accentLine:1 },
+        { lines:["不必每天","都元氣滿滿","累就是累"], accentLine:2 },
+        { lines:["買一杯咖啡","給自己","不需要理由"], accentLine:1 },
+        { lines:["孩子不會記得","家裡多乾淨","只會記得妳的笑"], accentLine:0 },
+        { lines:["妳值得","被好好照顧","包括被妳自己"], accentLine:1 },
+        { lines:["從今天起","練習","把自己放優先"], accentLine:1, cta:true },
+      ],
+      [ // 變化 3
+        { lines:["別人都說","妳好厲害","但妳累了沒人知道"], accentLine:0 },
+        { lines:["睡前十分鐘","什麼都別想","只屬於自己"], accentLine:0 },
+        { lines:["完美媽媽","不存在","盡力的媽媽才真實"], accentLine:0 },
+        { lines:["哭出來","沒關係","這不是软弱"], accentLine:1 },
+        { lines:["把那件","一直想買的小東西","買給自己吧"], accentLine:1 },
+        { lines:["妳的情緒","值得被聽見","不只是孩子的"], accentLine:1 },
+        { lines:["照顧自己","不是自私","是必要"], accentLine:1, cta:true },
+      ],
+      [ // 變化 4
+        { lines:["醒來第一件事","不是","看手機訊息"], accentLine:1 },
+        { lines:["早晨五分鐘","喝口溫水","靜靜的"], accentLine:0 },
+        { lines:["在孩子醒之前","給自己","一點點時間"], accentLine:1 },
+        { lines:["不是每天","都能睡飽","但今天可以慢慢來"], accentLine:1 },
+        { lines:["陽光灑進來時","記得","也照照自己"], accentLine:1 },
+        { lines:["一杯熱飲","勝過","任何雞湯文"], accentLine:0 },
+        { lines:["從早晨開始","練習","善待自己"], accentLine:1, cta:true },
+      ],
+      [ // 變化 5
+        { lines:["昨晚","又","沒睡好"], accentLine:1 },
+        { lines:["但妳還是","起來","煮了早餐"], accentLine:0 },
+        { lines:["這些","沒人看見的努力","妳自己要記得"], accentLine:1 },
+        { lines:["不用","等到","累垮才休息"], accentLine:1 },
+        { lines:["今天","可以","對自己溫柔一點"], accentLine:1 },
+        { lines:["休息","不是","落後別人"], accentLine:1 },
+        { lines:["給自己","一個","喘息的空間"], accentLine:1, cta:true },
+      ],
+      [ // 變化 6
+        { lines:["很多媽媽","都忘了","自己也曾是個女孩"], accentLine:1 },
+        { lines:["那個喜歡","發呆","看書的自己"], accentLine:1 },
+        { lines:["現在","還在嗎","別忘了她"], accentLine:1 },
+        { lines:["偶爾","找回","那份興趣"], accentLine:1 },
+        { lines:["不是逃避","是讓自己","喘口氣"], accentLine:0 },
+        { lines:["完整的媽媽","才能","給孩子完整的愛"], accentLine:0 },
+        { lines:["找回自己","從","今天開始"], accentLine:1, cta:true },
+      ],
+      [ // 變化 7
+        { lines:["早上","手忙腳亂","是日常"], accentLine:1 },
+        { lines:["找不到的鞋子","灑出來的牛奶","都正常"], accentLine:0 },
+        { lines:["妳已經","在混亂中","撐起一個家"], accentLine:1 },
+        { lines:["不用","每件事","都做到完美"], accentLine:1 },
+        { lines:["深呼吸","這一切","會過去的"], accentLine:0 },
+        { lines:["妳辛苦了","真的","辛苦了"], accentLine:0 },
+        { lines:["給自己","一個","擁抱"], accentLine:1, cta:true },
+      ],
+      [ // 變化 8
+        { lines:["別總是","最後一個","吃飯的人"], accentLine:1 },
+        { lines:["先幫自己","倒一杯水","再說"], accentLine:1 },
+        { lines:["孩子的需求","重要","妳的也是"], accentLine:1 },
+        { lines:["練習","說「我需要休息」","不必抱歉"], accentLine:0 },
+        { lines:["愛自己","不是口號","是行動"], accentLine:0 },
+        { lines:["從小地方","開始","練習"], accentLine:1 },
+        { lines:["妳的需求","值得","被滿足"], accentLine:1, cta:true },
+      ],
+    ],
+  },
+  parenting_growth: {
+    keywords: ["教養","成長","孩子","小事","長大","親子","陪伴"],
+    variants: [
+      [
+        { lines:["我希望孩子","長大後","記得的","是這些小事"], accentLine:2 },
+        { lines:["是睡前那","十分鐘","躲在棉被裡","講同一個故事"], accentLine:1 },
+        { lines:["是雨天","濕透的鞋","我蹲下","幫她換上"], accentLine:1 },
+        { lines:["她哭著說","「我不會」","我說","「沒關係，我陪妳」"], accentLine:2 },
+        { lines:["早餐桌上","隨手畫的","笑臉吐司","她笑得比誰都甜"], accentLine:2 },
+        { lines:["出門前","她堅持","自己選衣服","哪怕顏色不搭"], accentLine:3 },
+        { lines:["把這些小事","都留下來","陪你記住","每個珍貴日常"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["孩子的成長","不會等妳","準備好"], accentLine:1 },
+        { lines:["今天她又","長高了一點","妳發現了嗎"], accentLine:1 },
+        { lines:["陪伴","不是時間長短","是有沒有專心"], accentLine:0 },
+        { lines:["他第一次","自己穿鞋","笑得比誰都驕傲"], accentLine:1 },
+        { lines:["有些對話","只能在","車上發生"], accentLine:1 },
+        { lines:["放手","也是一種","愛的方式"], accentLine:0 },
+        { lines:["珍惜","每一個","現在"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["小孩眼裡","世界","很簡單"], accentLine:0 },
+        { lines:["一顆糖","可以開心","一整個下午"], accentLine:1 },
+        { lines:["他問的","每個為什麼","都值得認真回答"], accentLine:1 },
+        { lines:["跌倒了","先別急著扶","讓她自己站起來"], accentLine:0 },
+        { lines:["孩子學會的","第一件事","常常是模仿妳"], accentLine:1 },
+        { lines:["教養","其實是","互相成長"], accentLine:1 },
+        { lines:["和孩子","一起慢慢學","一起慢慢長大"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["孩子的問題","常常","比答案更珍貴"], accentLine:1 },
+        { lines:["他畫的怪獸","在他心裡","是真實存在的"], accentLine:0 },
+        { lines:["陪他","看一朵雲","半小時也值得"], accentLine:1 },
+        { lines:["生氣的時候","先別說話","抱一下就好"], accentLine:0 },
+        { lines:["他記得的","不是玩具","是妳蹲下來的那一刻"], accentLine:1 },
+        { lines:["教養","沒有標準答案","只有用心"], accentLine:1 },
+        { lines:["慢慢來","孩子","也在等妳"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["每個孩子","都有","自己的節奏"], accentLine:1 },
+        { lines:["別跟","別人家孩子","比較"], accentLine:1 },
+        { lines:["他現在的","笨拙","都是成長的證明"], accentLine:1 },
+        { lines:["稱讚","努力","比稱讚結果更重要"], accentLine:0 },
+        { lines:["孩子記得的","常常是","妳說話的語氣"], accentLine:1 },
+        { lines:["溫柔的堅定","勝過","大聲的命令"], accentLine:0 },
+        { lines:["陪他","走他自己的路","就好"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["孩子哭鬧","不是","故意搞破壞"], accentLine:1 },
+        { lines:["他只是","還不會","表達情緒"], accentLine:0 },
+        { lines:["先理解","再教","效果更好"], accentLine:0 },
+        { lines:["每次的","耐心","都在累積信任"], accentLine:1 },
+        { lines:["孩子會","記住","妳怎麼對待他的感受"], accentLine:1 },
+        { lines:["教養","是長期的","愛的練習"], accentLine:0 },
+        { lines:["今天","也辛苦了","繼續加油"], accentLine:0, cta:true },
+      ],
+      [
+        { lines:["有些話","現在說","以後就晚了"], accentLine:1 },
+        { lines:["「我愛你」","可以","每天說一次"], accentLine:1 },
+        { lines:["孩子的世界","很短暫","好好珍惜"], accentLine:1 },
+        { lines:["陪他玩","比","陪他補習更重要"], accentLine:0 },
+        { lines:["童年","只有一次","別錯過"], accentLine:1 },
+        { lines:["放下手機","看著他","說話"], accentLine:0 },
+        { lines:["珍惜","這段","只有一次的時光"], accentLine:1, cta:true },
+      ],
+    ],
+  },
+  unboxing: {
+    keywords: ["開箱","新品","上架","到貨","新貨","選品"],
+    variants: [
+      [
+        { lines:["這次","真的","要荷包失守了"], accentLine:1 },
+        { lines:["韓國直送","這批","真的不誇張"], accentLine:1 },
+        { lines:["從質感到剪裁","每一件","都是親自挑選"], accentLine:2 },
+        { lines:["數量","真的不多","手刀預購"], accentLine:1 },
+        { lines:["媽媽們","最愛的","親子穿搭來了"], accentLine:2 },
+        { lines:["上架","就是","秒殺等級"], accentLine:1 },
+        { lines:["新品開賣","現在點進","限時預購中"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["拆箱","的瞬間","真的尖叫"], accentLine:1 },
+        { lines:["每一件","都摸過確認","才敢上架給你們"], accentLine:0 },
+        { lines:["顏色比想像中","更好看","實品更勝照片"], accentLine:1 },
+        { lines:["這個版型","顯瘦又好穿","媽媽我自己也訂了"], accentLine:0 },
+        { lines:["親子款","這次","終於補上了"], accentLine:0 },
+        { lines:["先曝光","給熟客","搶先看"], accentLine:1 },
+        { lines:["完整款式","私訊","幫你保留"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["挖到寶","的感覺","就是這次"], accentLine:0 },
+        { lines:["小細節","都做得很用心","值得擁有"], accentLine:0 },
+        { lines:["布料","摸起來","比想像中更舒服"], accentLine:1 },
+        { lines:["這個花色","下殺","回購率超高"], accentLine:1 },
+        { lines:["從寶寶到大童","尺碼","都有準備"], accentLine:0 },
+        { lines:["手刀","加入","購物車"], accentLine:0 },
+        { lines:["私訊小編","立即","下單預購"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["這款","上架前","試穿了好多次"], accentLine:1 },
+        { lines:["版型","修正再修正","才敢給你們"], accentLine:0 },
+        { lines:["材質","選的是","透氣不悶熱"], accentLine:1 },
+        { lines:["孩子穿上","活動","完全不卡卡"], accentLine:0 },
+        { lines:["這個系列","出貨速度","會比較快"], accentLine:0 },
+        { lines:["喜歡的話","真的","別等了"], accentLine:1 },
+        { lines:["現在預購","出貨","最優先"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["這次選品","靠的是","媽媽的直覺"], accentLine:1 },
+        { lines:["每件","都想像","孩子穿上的樣子"], accentLine:0 },
+        { lines:["挑色","挑到","眼睛痛"], accentLine:0 },
+        { lines:["最後","選出來的","都是精華"], accentLine:1 },
+        { lines:["這個價格","真的","誠意十足"], accentLine:1 },
+        { lines:["手刀","收藏","別錯過"], accentLine:0 },
+        { lines:["私訊","立刻","幫你下單"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["這批","真的","等了好久"], accentLine:1 },
+        { lines:["從下單","到到貨","足足一個月"], accentLine:0 },
+        { lines:["值得等待","的","品質"], accentLine:1 },
+        { lines:["每個細節","都","對得起這份等待"], accentLine:0 },
+        { lines:["數量","真的有限","錯過要等下次"], accentLine:1 },
+        { lines:["先搶先贏","這次","不誇張"], accentLine:0 },
+        { lines:["立刻預購","出貨","會盡快通知"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["這個系列","靈感來自","孩子的笑容"], accentLine:1 },
+        { lines:["柔和的色調","百搭","好穿搭"], accentLine:0 },
+        { lines:["細節處","加了","小巧思"], accentLine:1 },
+        { lines:["每一件","都是","用心挑選"], accentLine:0 },
+        { lines:["這次","真心推薦","給每個媽媽"], accentLine:1 },
+        { lines:["先收藏","再決定","也可以"], accentLine:0 },
+        { lines:["喜歡的款式","記得","私訊預留"], accentLine:1, cta:true },
+      ],
+    ],
+  },
+  sale_promo: {
+    keywords: ["促銷","優惠","限時","折扣","特賣","週年","活動","抽獎","贈品"],
+    variants: [
+      [
+        { lines:["五週年","活動","正式開始"], accentLine:0 },
+        { lines:["全館","限時優惠","別錯過"], accentLine:1 },
+        { lines:["每一筆訂單","都是","我們的感謝"], accentLine:1 },
+        { lines:["這次活動","準備了","滿滿驚喜"], accentLine:1 },
+        { lines:["數量有限","賣完","就要等下一波"], accentLine:1 },
+        { lines:["跟著我們","一起","慶祝這一刻"], accentLine:1 },
+        { lines:["立即查看","活動詳情","現在開始"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["謝謝你們","一路","陪著我們走來"], accentLine:1 },
+        { lines:["這次","回饋","誠意滿滿"], accentLine:1 },
+        { lines:["滿額贈品","限量","送完為止"], accentLine:0 },
+        { lines:["老客戶","專屬","驚喜價"], accentLine:0 },
+        { lines:["分享貼文","就有機會","抽中好禮"], accentLine:1 },
+        { lines:["這波","真的","不要猶豫"], accentLine:0 },
+        { lines:["點進主頁","參加活動","就在今天"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["倒數","最後","幾天"], accentLine:0 },
+        { lines:["錯過","只能","等明年"], accentLine:0 },
+        { lines:["這次折扣","真的","誠意最大"], accentLine:1 },
+        { lines:["凡是訂單","都加碼","小禮物"], accentLine:0 },
+        { lines:["手刀","結帳","別猶豫"], accentLine:0 },
+        { lines:["把這份優惠","分享給","姊妹"], accentLine:1 },
+        { lines:["立刻搶購","活動","即將結束"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["這個活動","籌備了","好一段時間"], accentLine:1 },
+        { lines:["想給大家","一個","划算的理由"], accentLine:0 },
+        { lines:["不只折扣","還有","限量加贈"], accentLine:1 },
+        { lines:["參加方式","很簡單","留言即可"], accentLine:0 },
+        { lines:["錢花在","值得的地方","才不浪費"], accentLine:1 },
+        { lines:["這波","真心","划算"], accentLine:0 },
+        { lines:["立刻","參加","就在今天"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["很多人","在等","這個活動"], accentLine:1 },
+        { lines:["終於","上線了","別錯過"], accentLine:0 },
+        { lines:["折扣力度","這次","真的不小氣"], accentLine:1 },
+        { lines:["想買的","清單","趁現在下手"], accentLine:0 },
+        { lines:["數量有限","手刀","結帳去"], accentLine:1 },
+        { lines:["分享給","需要的朋友","也是一種好事"], accentLine:0 },
+        { lines:["馬上點進","主頁連結","開始選購"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["感謝","這一路","有你們支持"], accentLine:1 },
+        { lines:["這份回饋","是","真心的"], accentLine:0 },
+        { lines:["不限金額","人人","都有優惠"], accentLine:1 },
+        { lines:["越早參加","選擇","越多"], accentLine:0 },
+        { lines:["錢包準備好","這次","真的划算"], accentLine:1 },
+        { lines:["跟好朋友","一起","參加更開心"], accentLine:0 },
+        { lines:["立刻行動","活動","限時開放"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["一年","就這麼一次","的活動"], accentLine:1 },
+        { lines:["錯過","真的","只能等明年"], accentLine:0 },
+        { lines:["這次","準備的","比想像中更多"], accentLine:1 },
+        { lines:["折扣","加贈品","雙重驚喜"], accentLine:0 },
+        { lines:["手刀","行動","別考慮太久"], accentLine:1 },
+        { lines:["分享出去","讓更多人","知道"], accentLine:0 },
+        { lines:["立即查看","完整活動","內容"], accentLine:1, cta:true },
+      ],
+    ],
+  },
+  holiday: {
+    keywords: ["過年","節日","新年","聖誕","中秋","母親節","兒童節","畢業","開學"],
+    variants: [
+      [
+        { lines:["這個季節","最適合","換上新行頭"], accentLine:1 },
+        { lines:["全家","一起出門","就要穿搭整齊"], accentLine:1 },
+        { lines:["從頭到腳","都幫你","準備好了"], accentLine:1 },
+        { lines:["親子裝","拍起來","特別有意義"], accentLine:0 },
+        { lines:["這個節日","值得","好好紀念"], accentLine:1 },
+        { lines:["把這份心意","穿在","孩子身上"], accentLine:1 },
+        { lines:["節日選品","現在開團","別等到最後"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["團圓的日子","最重要的","是全家整整齊齊"], accentLine:1 },
+        { lines:["拍全家福","這套","顏色超好看"], accentLine:1 },
+        { lines:["長輩看了","都會","稱讚的款式"], accentLine:1 },
+        { lines:["親子裝","不只應景","平常也能穿"], accentLine:0 },
+        { lines:["這個節日","給孩子","一份新衣的驚喜"], accentLine:1 },
+        { lines:["拍照","留念","就趁現在"], accentLine:0 },
+        { lines:["節日專屬款","限量開賣","手刀預訂"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["特別的日子","當然要","特別打扮"], accentLine:1 },
+        { lines:["這個花色","應景又不誇張","很好駕馭"], accentLine:0 },
+        { lines:["長輩拜年","這套","怎麼拍都好看"], accentLine:1 },
+        { lines:["孩子穿上","笑得","比誰都開心"], accentLine:0 },
+        { lines:["這份心意","送給","最重要的家人"], accentLine:1 },
+        { lines:["趁早準備","避免","到時候搶不到"], accentLine:0 },
+        { lines:["節日好物","現正開團","別錯過"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["這個節日","想留下","美好的回憶"], accentLine:1 },
+        { lines:["一張","全家整齊的合照","勝過千言萬語"], accentLine:0 },
+        { lines:["孩子穿上","新衣","格外有精神"], accentLine:1 },
+        { lines:["這套","好穿","又好拍照"], accentLine:0 },
+        { lines:["把握","這個","特別的日子"], accentLine:1 },
+        { lines:["準備","越早","選擇越多"], accentLine:0 },
+        { lines:["現在預訂","趕在","節日前到貨"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["每年這個時候","都是","全家最忙的時刻"], accentLine:1 },
+        { lines:["先把","穿搭","這件事解決"], accentLine:0 },
+        { lines:["剩下的時間","留給","真正重要的事"], accentLine:1 },
+        { lines:["這套","百搭","平時也能穿"], accentLine:0 },
+        { lines:["不只應景","更是","實穿的選擇"], accentLine:1 },
+        { lines:["把預算","花在","真正值得的地方"], accentLine:0 },
+        { lines:["立即下單","趕快","安排出貨"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["節日的意義","是","和家人在一起"], accentLine:1 },
+        { lines:["一套","好看的衣服","讓這份心意更完整"], accentLine:0 },
+        { lines:["孩子長大","這樣的合照","會越來越珍貴"], accentLine:1 },
+        { lines:["別讓","穿搭","成為麻煩事"], accentLine:0 },
+        { lines:["我們","幫你","都準備好了"], accentLine:1 },
+        { lines:["從尺寸","到顏色","應有盡有"], accentLine:0 },
+        { lines:["現在選購","趕緊","下單預訂"], accentLine:1, cta:true },
+      ],
+      [
+        { lines:["這個節日","不妨","換個新造型"], accentLine:1 },
+        { lines:["親子裝","這次","也有新花色"], accentLine:0 },
+        { lines:["顏色","柔和耐看","適合各種場合"], accentLine:1 },
+        { lines:["孩子穿上","活力滿滿","怎麼拍都可愛"], accentLine:0 },
+        { lines:["這份用心","希望你們","也喜歡"], accentLine:1 },
+        { lines:["數量有限","建議","盡早預訂"], accentLine:0 },
+        { lines:["立刻下單","趕在","節日前到貨"], accentLine:1, cta:true },
+      ],
+    ],
+  },
+};
+
+const GENERIC_VARIANTS = (topic) => ([
+  [
+    { lines:[topic,"這個主題","想跟你說"], accentLine:0 },
+    { lines:["其實","每天都有","小小的感動"], accentLine:1 },
+    { lines:["不需要","完美","只需要用心"], accentLine:1 },
+    { lines:["一點一滴","累積起來","就是力量"], accentLine:1 },
+    { lines:["這份心意","希望","你也感受到"], accentLine:1 },
+    { lines:["和我們","一起","慢慢前進"], accentLine:1 },
+    { lines:["想了解更多","歡迎","追蹤關注"], accentLine:1, cta:true },
+  ],
+  [
+    { lines:["關於",topic,"我想說的是"], accentLine:1 },
+    { lines:["生活裡","總有","值得分享的片刻"], accentLine:1 },
+    { lines:["不必完美","真實就好"], accentLine:0 },
+    { lines:["每個小小決定","都在","累積成長"], accentLine:0 },
+    { lines:["希望這些話","能陪你","度過今天"], accentLine:1 },
+    { lines:["我們一起","慢慢來","沒關係"], accentLine:0 },
+    { lines:["喜歡這篇","記得追蹤","支持我們"], accentLine:1, cta:true },
+  ],
+]);
+
+let lastVariantKey = null;
+
+function pickPack(topic){
+  const t = topic.trim();
+  if(!t) return null;
+  for(const key in CONTENT_PACKS){
+    const pack = CONTENT_PACKS[key];
+    if(pack.keywords.some(k => t.includes(k))) return { key, pack };
+  }
+  return null;
+}
+
+function pickRandomVariant(variants, avoidKeyPrefix){
+  if(variants.length === 1) return { idx:0, sets:variants[0] };
+  let idx;
+  do { idx = Math.floor(Math.random()*variants.length); }
+  while(variants.length>1 && (avoidKeyPrefix+"_"+idx)===lastVariantKey);
+  return { idx, sets: variants[idx] };
+}
+
+let currentTone = "warm";
+document.querySelectorAll("#toneTabs .tabbtn").forEach(b=>{
+  b.onclick = ()=>{
+    document.querySelectorAll("#toneTabs .tabbtn").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    currentTone = b.dataset.tone;
+  };
+});
+
+function applyToneAdjust(sets, tone){
+  if(tone==="sale"){
+    return sets.map((s,i)=> i===sets.length-1
+      ? { ...s, lines:["手刀加入","現在","限時開搶"] }
+      : s
+    );
+  }
+  if(tone==="cute"){
+    return sets.map((s,i)=> i===0
+      ? { ...s, lines: s.lines.map((l,j)=> j===s.accentLine ? l+" ☆" : l) }
+      : s
+    );
+  }
+  return sets;
+}
+
+document.getElementById("generateBtn").onclick = ()=>{
+  const topic = document.getElementById("topicInput").value;
+  const hint = document.getElementById("genHint");
+  if(!topic.trim()){
+    hint.textContent = "請先輸入主題，例如「媽媽自我療癒」或「開箱新品」";
+    hint.style.color = "#c0584f";
+    return;
+  }
+  const found = pickPack(topic);
+  let sets, usedGeneric = false, variantKey;
+
+  if(found){
+    const { idx, sets: chosenSets } = pickRandomVariant(found.pack.variants, found.key);
+    sets = chosenSets;
+    variantKey = found.key + "_" + idx;
+  } else {
+    const variants = GENERIC_VARIANTS(topic);
+    const { idx, sets: chosenSets } = pickRandomVariant(variants, "generic");
+    sets = chosenSets;
+    variantKey = "generic_" + idx;
+    usedGeneric = true;
+  }
+  lastVariantKey = variantKey;
+  sets = applyToneAdjust(sets, currentTone);
+
+  cards = cards.map((c, i)=>{
+    const s = sets[i] || sets[sets.length-1];
+    return { ...c, lines: s.lines.slice(), accentLine: s.accentLine, cta: !!s.cta };
+  });
+  hint.textContent = usedGeneric
+    ? "已用通用模板生成（沒有完全符合的主題範本），建議手動調整讓內容更貼切"
+    : "已隨機套用一組文案，再按一次按鈕可以抽到不同版本";
+  hint.style.color = "#a8897c";
+  renderAll();
+};
+
+// ---------- 文字配色組合（文字色 + 重點色 搭配） ----------
+const TEXT_COLOR_COMBOS = [
+  { name:"奶霜焦糖", text:"#fffaf3", accent:"#f3d27e" },
+  { name:"暮色鵝黃", text:"#fef9ee", accent:"#e8c97e" },
+  { name:"墨棕珊瑚", text:"#7a4a3f", accent:"#c0584f" },
+  { name:"純白亮金", text:"#ffffff", accent:"#f0c869" },
+  { name:"煙燻玫瑰", text:"#fdf0ea", accent:"#e0a08f" },
+  { name:"粉霧赭紅", text:"#5c3a36", accent:"#a8645a" },
+  { name:"奶茶蜜糖", text:"#fff6e9", accent:"#e8b162" },
+  { name:"焦糖棕白", text:"#7a4a3f", accent:"#fffaf3" },
+  { name:"玫瑰金棒", text:"#fffaf3", accent:"#d9a06a" },
+  { name:"杏桃軟糖", text:"#fdf3ec", accent:"#e89b7a" },
+  { name:"深棕蜜橘", text:"#3f2a24", accent:"#e8915f" },
+  { name:"米杏珊瑚", text:"#5c3a36", accent:"#d97b6c" },
+  { name:"奶油玫瑰", text:"#fffaf3", accent:"#e6a4a0" },
+  { name:"焦糖象牙", text:"#fff8ec", accent:"#c98a52" },
+  { name:"赭紅鵝黃", text:"#4a2e28", accent:"#f0c869" },
+  { name:"霧粉淺金", text:"#fdf0ea", accent:"#e3b97a" },
+];
+
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+function seededRandom(seed){
+  let s = seed % 2147483647;
+  if (s <= 0) s += 2147483646;
+  return function(){
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+function drawTexture(ctx,type,opacity,baseColor,seed){
+  if(type==="none"||opacity<=0) return;
+  ctx.save();
+  ctx.globalAlpha = opacity;
+  ctx.fillStyle = baseColor;
+  ctx.strokeStyle = baseColor;
+  const rand = seededRandom(seed||1);
+  if(type==="dots"){
+    for(let y=30;y<H;y+=70) for(let x=30;x<W;x+=70){
+      ctx.beginPath(); ctx.arc(x,y,5,0,Math.PI*2); ctx.fill();
+    }
+  } else if(type==="stripes"){
+    ctx.lineWidth=14;
+    for(let i=-H;i<W+H;i+=50){
+      ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i+H,H); ctx.stroke();
+    }
+  } else if(type==="grain"){
+    for(let i=0;i<1400;i++){
+      const x=rand()*W, y=rand()*H, s=rand()*2.4;
+      ctx.fillRect(x,y,s,s);
+    }
+  } else if(type==="wave"){
+    ctx.lineWidth = 3;
+    for(let y=40; y<H; y+=60){
+      ctx.beginPath();
+      for(let x=0; x<=W; x+=10){
+        const yy = y + Math.sin((x/W)*Math.PI*4) * 16;
+        if(x===0) ctx.moveTo(x,yy); else ctx.lineTo(x,yy);
+      }
+      ctx.stroke();
+    }
+  } else if(type==="grid"){
+    ctx.lineWidth = 1.5;
+    for(let x=0;x<=W;x+=60){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+    for(let y=0;y<=H;y+=60){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  } else if(type==="bokeh"){
+    for(let i=0;i<26;i++){
+      const x=rand()*W, y=rand()*H, r=20+rand()*70;
+      const grad = ctx.createRadialGradient(x,y,0,x,y,r);
+      grad.addColorStop(0, baseColor);
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      const prevFill = ctx.fillStyle;
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = prevFill;
+    }
+  }
+  ctx.restore();
+}
+
+function drawBackground(ctx,card){
+  if(card.bgType==="solid"){
+    ctx.fillStyle = card.solidColor;
+    ctx.fillRect(0,0,W,H);
+  } else if(card.bgType==="image" && card.imageData){
+    ctx.fillStyle="#000"; ctx.globalAlpha=card.overlayOpacity;
+    ctx.fillRect(0,0,W,H); ctx.globalAlpha=1;
+  } else {
+    const rad=(card.angle*Math.PI)/180;
+    const x1=W/2-(Math.cos(rad)*W)/2, y1=H/2-(Math.sin(rad)*H)/2;
+    const x2=W/2+(Math.cos(rad)*W)/2, y2=H/2+(Math.sin(rad)*H)/2;
+    const grad=ctx.createLinearGradient(x1,y1,x2,y2);
+    grad.addColorStop(0,card.colorFrom); grad.addColorStop(1,card.colorTo);
+    ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
+  }
+  drawTexture(ctx,card.texture,card.textureOpacity,card.bgType==="solid"?card.textColor:"#ffffff",7);
+}
+
+function wrapAndDraw(ctx,text,x,y,fontSize,color,align="center"){
+  ctx.fillStyle=color;
+  ctx.font=`900 ${fontSize}px "Noto Serif TC","PingFang TC",serif`;
+  ctx.textAlign=align; ctx.textBaseline="middle";
+  ctx.fillText(text,x,y);
+}
+
+function drawGlow(ctx,card){
+  if(!card.glowOn) return;
+  const cx = W/2, cy = H*0.42;
+  const r = card.glowSize;
+  const grad = ctx.createRadialGradient(cx,cy,0,cx,cy,r);
+  grad.addColorStop(0, hexToRgba(card.glowColor, card.glowOpacity));
+  grad.addColorStop(1, hexToRgba(card.glowColor, 0));
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,W,H);
+}
+
+function hexToRgba(hex, alpha){
+  const h = hex.replace("#","");
+  const r = parseInt(h.substring(0,2),16);
+  const g = parseInt(h.substring(2,4),16);
+  const b = parseInt(h.substring(4,6),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function drawForeground(ctx,card,idx){
+  drawGlow(ctx,card);
+  if(card.decoCircles){
+    const cx = (card.circleX!=null) ? (card.circleX/100)*W : (idx%2===0 ? W+60 : -60);
+    const cy = (card.circleY!=null) ? (card.circleY/100)*H : (idx%2===0 ? -60 : H+60);
+    const r = card.circleSize || 230;
+    if(card.circleStyle === "soft"){
+      const grad = ctx.createRadialGradient(cx,cy,0,cx,cy,r);
+      grad.addColorStop(0, hexToRgba(card.accentColor, card.circleOpacity));
+      grad.addColorStop(1, hexToRgba(card.accentColor, 0));
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx,cy,r,0,Math.PI*2);
+      ctx.fill();
+    } else {
+      ctx.globalAlpha=card.circleOpacity;
+      ctx.fillStyle=card.accentColor;
+      ctx.beginPath();
+      ctx.arc(cx,cy,r,0,Math.PI*2);
+      ctx.fill(); ctx.globalAlpha=1;
+    }
+  }
+  if(idx>0 && idx<6){
+    ctx.font=`500 30px "Noto Sans TC",sans-serif`;
+    ctx.fillStyle=card.textColor; ctx.globalAlpha=0.6; ctx.textAlign="left";
+    ctx.fillText(String(idx).padStart(2,"0"),60,90);
+    ctx.globalAlpha=1;
+  }
+  if(idx===0){
+    ctx.font=`500 32px "Noto Sans TC",sans-serif`;
+    ctx.fillStyle=card.textColor; ctx.globalAlpha=0.85; ctx.textAlign="center";
+    ctx.fillText("M A G I C   B A B E", W/2, 230);
+    ctx.globalAlpha=1;
+  }
+  const lines=card.lines.filter(l=>l.trim()!=="");
+  const fontSize = lines.length<=3?86:lines.length===4?72:60;
+  const lineHeight = fontSize*1.36;
+  const totalH = lineHeight*lines.length;
+  const startY = H/2 - totalH/2 + lineHeight/2 + (idx===0?40:0);
+  lines.forEach((line,i)=>{
+    const isAccent = i===card.accentLine;
+    wrapAndDraw(ctx,line,W/2,startY+i*lineHeight,fontSize,isAccent?card.accentColor:card.textColor);
+  });
+  if(card.cta){
+    const btnY = startY + lines.length*lineHeight + 70;
+    ctx.font=`700 38px "Noto Sans TC",sans-serif`;
+    const label="Follow "+HANDLE;
+    const metrics=ctx.measureText(label);
+    const padX=50, btnW=metrics.width+padX*2, btnH=96;
+    ctx.fillStyle="#fffaf3";
+    roundRect(ctx,W/2-btnW/2,btnY-btnH/2,btnW,btnH,48); ctx.fill();
+    ctx.fillStyle = card.bgType==="solid"?card.solidColor:card.colorTo;
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText(label,W/2,btnY+2);
+  }
+  if(!card.cta){
+    ctx.font=`700 28px "Noto Sans TC",sans-serif`;
+    const metrics=ctx.measureText(HANDLE);
+    const padX=24, padY=14, bw=metrics.width+padX*2, bh=28+padY*2;
+    const bx=W-55-bw, by=H-50-bh;
+    ctx.globalAlpha=0.2; ctx.fillStyle="#000";
+    roundRect(ctx,bx,by,bw,bh,bh/2); ctx.fill();
+    ctx.globalAlpha=0.95; ctx.fillStyle=card.textColor;
+    ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText(HANDLE,bx+bw/2,by+bh/2+1);
+  }
+}
+
+function drawCard(canvas,card,idx){
+  const ctx=canvas.getContext("2d");
+  canvas.width=W*SCALE; canvas.height=H*SCALE;
+  ctx.setTransform(SCALE,0,0,SCALE,0,0);
+
+  if(card.bgType==="image" && card.imageData){
+    const cached=imageCache[card.imageData];
+    if(cached){
+      const ir=cached.width/cached.height, cr=W/H;
+      let dw,dh,dx,dy;
+      if(ir>cr){ dh=H; dw=H*ir; dx=(W-dw)/2; dy=0; }
+      else { dw=W; dh=W/ir; dx=0; dy=(H-dh)/2; }
+      ctx.drawImage(cached,dx,dy,dw,dh);
+      drawBackground(ctx,card);
+      drawForeground(ctx,card,idx);
+    } else {
+      const img=new Image();
+      img.onload=()=>{ imageCache[card.imageData]=img; drawCard(canvas,card,idx); };
+      img.src=card.imageData;
+      ctx.fillStyle=card.colorFrom; ctx.fillRect(0,0,W,H);
+    }
+    return;
+  }
+  drawBackground(ctx,card);
+  drawForeground(ctx,card,idx);
+}
+
+const thumbsEl = document.getElementById("thumbs");
+const previewCanvas = document.getElementById("previewCanvas");
+
+function renderThumbs(){
+  thumbsEl.innerHTML = "";
+  cards.forEach((card,idx)=>{
+    const div = document.createElement("div");
+    div.className = "thumb" + (idx===activeIdx?" active":"");
+    if(card.bgType==="image" && card.imageData){
+      div.style.backgroundImage = `url(${card.imageData})`;
+    } else if(card.bgType==="solid"){
+      div.style.background = card.solidColor;
+    } else {
+      div.style.background = `linear-gradient(${card.angle}deg, ${card.colorFrom}, ${card.colorTo})`;
+    }
+    div.innerHTML = `<span>第 ${idx+1} 張</span>`;
+    div.onclick = ()=>{ activeIdx = idx; renderAll(); };
+    thumbsEl.appendChild(div);
+  });
+}
+
+function renderPanel(){
+  const c = cards[activeIdx];
+
+  document.querySelectorAll("#bgTypeTabs .tabbtn").forEach(b=>{
+    b.classList.toggle("active", b.dataset.type===c.bgType);
+  });
+  document.getElementById("gradientControls").style.display = c.bgType==="gradient" ? "block":"none";
+  document.getElementById("solidControls").style.display = c.bgType==="solid" ? "block":"none";
+  document.getElementById("imageControls").style.display = c.bgType==="image" ? "block":"none";
+
+  const sw = document.getElementById("paletteSwatches");
+  sw.innerHTML = "";
+  Object.entries(PALETTES).forEach(([key,pal])=>{
+    const b = document.createElement("div");
+    b.className = "swatch" + (c.palette===key && c.bgType!=="image" ? " active":"");
+    b.style.background = `linear-gradient(160deg, ${pal.from}, ${pal.to})`;
+    b.title = pal.name;
+    b.onclick = ()=>{
+      c.palette = key; c.bgType = "gradient";
+      c.colorFrom = pal.from; c.colorTo = pal.to;
+      c.solidColor = pal.from; c.textColor = pal.text; c.accentColor = pal.accent;
+      c.imageData = null;
+      renderAll();
+    };
+    sw.appendChild(b);
+  });
+
+  document.getElementById("colorFrom").value = c.colorFrom;
+  document.getElementById("colorTo").value = c.colorTo;
+  document.getElementById("angle").value = c.angle;
+  document.getElementById("angleVal").textContent = c.angle + "°";
+  document.getElementById("solidColor").value = c.solidColor;
+  document.getElementById("overlayOpacity").value = c.overlayOpacity;
+  document.getElementById("overlayRow").style.display = c.imageData ? "flex" : "none";
+
+  document.querySelectorAll("#textureTabs .tabbtn, #textureTabs2 .tabbtn").forEach(b=>{
+    b.classList.toggle("active", b.dataset.tex===c.texture);
+  });
+  document.getElementById("textureOpacityRow").style.display = c.texture!=="none" ? "flex":"none";
+  document.getElementById("textureOpacity").value = c.textureOpacity;
+  document.getElementById("decoCircles").checked = c.decoCircles;
+  document.getElementById("circleOpacity").value = c.circleOpacity;
+  document.querySelectorAll("#circleStyleTabs .tabbtn").forEach(b=>{
+    b.classList.toggle("active", b.dataset.circlestyle===c.circleStyle);
+  });
+  const defaultCX = activeIdx%2===0 ? 100 : -6;
+  const defaultCY = activeIdx%2===0 ? -4 : 100;
+  document.getElementById("circleX").value = c.circleX!=null ? c.circleX : defaultCX;
+  document.getElementById("circleY").value = c.circleY!=null ? c.circleY : defaultCY;
+  document.getElementById("circleSize").value = c.circleSize || 230;
+  document.getElementById("glowToggle").checked = c.glowOn;
+  document.getElementById("glowColor").value = c.glowColor;
+  document.getElementById("glowOpacity").value = c.glowOpacity;
+  document.getElementById("glowSize").value = c.glowSize;
+  document.getElementById("glowOpacityRow").style.display = c.glowOn ? "flex":"none";
+  document.getElementById("glowSizeRow").style.display = c.glowOn ? "flex":"none";
+
+  document.getElementById("textColor").value = c.textColor;
+  document.getElementById("accentColor").value = c.accentColor;
+  document.getElementById("ctaToggle").checked = c.cta;
+
+  const comboEl = document.getElementById("textComboSwatches");
+  comboEl.innerHTML = "";
+  TEXT_COLOR_COMBOS.forEach((combo)=>{
+    const b = document.createElement("div");
+    const isActive = c.textColor===combo.text && c.accentColor===combo.accent;
+    b.className = "swatch" + (isActive ? " active":"");
+    b.style.background = `linear-gradient(135deg, ${combo.text} 50%, ${combo.accent} 50%)`;
+    b.title = combo.name;
+    b.onclick = ()=>{
+      c.textColor = combo.text;
+      c.accentColor = combo.accent;
+      renderAll();
+    };
+    comboEl.appendChild(b);
+  });
+
+  const linesEl = document.getElementById("linesContainer");
+  linesEl.innerHTML = "";
+  c.lines.forEach((line,i)=>{
+    const row = document.createElement("div");
+    row.className = "line-row";
+    const dot = document.createElement("div");
+    dot.className = "dot" + (c.accentLine===i ? " active":"");
+    dot.style.background = c.accentColor;
+    dot.onclick = ()=>{ c.accentLine = i; renderAll(); };
+    const input = document.createElement("input");
+    input.type = "text";
+    input.value = line;
+    input.placeholder = `第 ${i+1} 行`;
+    input.oninput = (e)=>{ c.lines[i] = e.target.value; drawActive(); renderThumbs(); };
+    row.appendChild(dot);
+    row.appendChild(input);
+    if(c.lines.length>1){
+      const rm = document.createElement("button");
+      rm.className = "removeline";
+      rm.textContent = "✕";
+      rm.onclick = ()=>{
+        c.lines.splice(i,1);
+        if(c.accentLine>=c.lines.length) c.accentLine = Math.max(0,c.lines.length-1);
+        renderAll();
+      };
+      row.appendChild(rm);
+    }
+    linesEl.appendChild(row);
+  });
+}
+
+function drawActive(){
+  drawCard(previewCanvas, cards[activeIdx], activeIdx);
+}
+
+function renderAll(){
+  renderThumbs();
+  renderPanel();
+  drawActive();
+}
+
+document.querySelectorAll("#bgTypeTabs .tabbtn").forEach(b=>{
+  b.onclick = ()=>{ cards[activeIdx].bgType = b.dataset.type; renderAll(); };
+});
+document.getElementById("colorFrom").oninput = e=>{ cards[activeIdx].colorFrom=e.target.value; cards[activeIdx].palette=null; renderAll(); };
+document.getElementById("colorTo").oninput = e=>{ cards[activeIdx].colorTo=e.target.value; cards[activeIdx].palette=null; renderAll(); };
+document.getElementById("angle").oninput = e=>{ cards[activeIdx].angle=Number(e.target.value); renderAll(); };
+document.getElementById("solidColor").oninput = e=>{ cards[activeIdx].solidColor=e.target.value; cards[activeIdx].palette=null; renderAll(); };
+
+document.getElementById("uploadBtn").onclick = ()=> document.getElementById("imageUpload").click();
+document.getElementById("imageUpload").onchange = (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    cards[activeIdx].bgType = "image";
+    cards[activeIdx].imageData = ev.target.result;
+    renderAll();
+  };
+  reader.readAsDataURL(file);
+  e.target.value = "";
+};
+document.getElementById("removeImageBtn").onclick = ()=>{
+  cards[activeIdx].imageData = null;
+  cards[activeIdx].bgType = "gradient";
+  renderAll();
+};
+document.getElementById("overlayOpacity").oninput = e=>{ cards[activeIdx].overlayOpacity=Number(e.target.value); drawActive(); };
+
+document.querySelectorAll("#textureTabs .tabbtn, #textureTabs2 .tabbtn").forEach(b=>{
+  b.onclick = ()=>{ cards[activeIdx].texture = b.dataset.tex; renderAll(); };
+});
+document.getElementById("textureOpacity").oninput = e=>{ cards[activeIdx].textureOpacity=Number(e.target.value); drawActive(); };
+document.getElementById("decoCircles").onchange = e=>{ cards[activeIdx].decoCircles=e.target.checked; drawActive(); };
+document.getElementById("circleOpacity").oninput = e=>{ cards[activeIdx].circleOpacity=Number(e.target.value); drawActive(); };
+document.querySelectorAll("#circleStyleTabs .tabbtn").forEach(b=>{
+  b.onclick = ()=>{ cards[activeIdx].circleStyle = b.dataset.circlestyle; renderAll(); };
+});
+document.getElementById("circleX").oninput = e=>{ cards[activeIdx].circleX = Number(e.target.value); drawActive(); };
+document.getElementById("circleY").oninput = e=>{ cards[activeIdx].circleY = Number(e.target.value); drawActive(); };
+document.getElementById("circleSize").oninput = e=>{ cards[activeIdx].circleSize = Number(e.target.value); drawActive(); };
+document.getElementById("resetCircleBtn").onclick = ()=>{
+  cards[activeIdx].circleX = null; cards[activeIdx].circleY = null; cards[activeIdx].circleSize = 230;
+  renderAll();
+};
+document.getElementById("glowToggle").onchange = e=>{ cards[activeIdx].glowOn = e.target.checked; renderAll(); };
+document.getElementById("glowColor").oninput = e=>{ cards[activeIdx].glowColor = e.target.value; drawActive(); };
+document.getElementById("glowOpacity").oninput = e=>{ cards[activeIdx].glowOpacity = Number(e.target.value); drawActive(); };
+document.getElementById("glowSize").oninput = e=>{ cards[activeIdx].glowSize = Number(e.target.value); drawActive(); };
+
+document.getElementById("textColor").oninput = e=>{ cards[activeIdx].textColor=e.target.value; drawActive(); };
+document.getElementById("accentColor").oninput = e=>{ cards[activeIdx].accentColor=e.target.value; renderAll(); };
+
+document.getElementById("addLineBtn").onclick = ()=>{
+  if(cards[activeIdx].lines.length>=6) return;
+  cards[activeIdx].lines.push("");
+  renderAll();
+};
+document.getElementById("ctaToggle").onchange = e=>{ cards[activeIdx].cta = e.target.checked; drawActive(); renderThumbs(); };
+
+function downloadCanvasFor(idx, callback){
+  const tmp = document.createElement("canvas");
+  drawCard(tmp, cards[idx], idx);
+  setTimeout(()=>{
+    const link = document.createElement("a");
+    link.download = `magicbabe_card_${idx+1}.png`;
+    link.href = tmp.toDataURL("image/png");
+    link.click();
+    if(callback) callback();
+  }, 150);
+}
+
+document.getElementById("downloadOneBtn").onclick = ()=>{
+  downloadCanvasFor(activeIdx);
+};
+document.getElementById("downloadAllBtn").onclick = ()=>{
+  cards.forEach((_,idx)=>{
+    setTimeout(()=>downloadCanvasFor(idx), idx*350);
+  });
+};
+
+if(document.fonts && document.fonts.ready){
+  document.fonts.ready.then(renderAll);
+  setTimeout(renderAll, 1000);
+} else {
+  setTimeout(renderAll, 800);
+}
+renderAll();
+</script>
+</body>
+</html>
